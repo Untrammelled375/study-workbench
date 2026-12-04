@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习工作台 · 任务、专注与笔记</title>
+<style>
+/* ---------- 设计令牌 ---------- */
+:root{
+  --paper:#f4f4f1;
+  --surface:#ffffff;
+  --surface-2:#fafaf8;
+  --ink:#191c1a;
+  --ink-2:#545b56;
+  --ink-3:#666c66;
+  --line:#e2e4de;
+  --line-strong:#cfd3cb;
+  --accent:#b33f27;
+  --accent-ink:#8d2f1c;
+  --accent-soft:#fbeee9;
+  --ok:#2e6b52;
+  --ok-soft:#e9f1ec;
+  --warn:#9a6a12;
+  --warn-soft:#fbf2df;
+  --focus:#1d4ed8;
+  --r-sm:4px;
+  --r-md:8px;
+  --r-lg:12px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px; --sp-7:48px;
+  --shadow-1:0 1px 2px rgba(25,28,26,.06);
+  --shadow-2:0 8px 24px rgba(25,28,26,.10);
+  --rail:196px;
+  --aside:288px;
+  --font:"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);background:var(--paper);color:var(--ink);
+  font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent-ink)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hidden{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- 应用框架 ---------- */
+.app{display:grid;grid-template-columns:var(--rail) minmax(0,1fr);min-height:100vh}
+
+.rail{
+  border-right:1px solid var(--line);background:var(--surface);padding:var(--sp-4) var(--sp-3);
+  display:flex;flex-direction:column;gap:var(--sp-5);position:sticky;top:0;height:100vh;
+}
+.brand{display:flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-2)}
+.brand-mark{
+  width:28px;height:28px;border-radius:7px;background:var(--ink);color:#fff;
+  display:grid;place-items:center;font-size:13px;font-weight:600;flex:none;
+}
+.brand-name{font-weight:600;font-size:14px;letter-spacing:.01em}
+.brand-sub{font-size:11px;color:var(--ink-3);line-height:1.3}
+
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav-label{font-size:11px;color:var(--ink-3);padding:var(--sp-3) var(--sp-2) var(--sp-1)}
+.nav-item{
+  display:flex;align-items:center;gap:var(--sp-2);padding:9px var(--sp-2);border-radius:var(--r-md);
+  color:var(--ink-2);width:100%;text-align:left;min-height:36px;
+}
+.nav-item:hover{background:var(--surface-2);color:var(--ink)}
+.nav-item[aria-current="page"]{background:var(--ink);color:#fff}
+.nav-item[aria-current="page"] .nav-count{background:rgba(255,255,255,.18);color:#fff}
+.nav-ico{width:16px;height:16px;flex:none;opacity:.85}
+.nav-count{margin-left:auto;font-size:11px;color:var(--ink-3);background:var(--paper);border-radius:20px;padding:0 6px;min-width:20px;text-align:center}
+.rail-foot{margin-top:auto;font-size:11px;color:var(--ink-3);padding:0 var(--sp-2);line-height:1.6}
+
+.main{display:grid;grid-template-columns:minmax(0,1fr);min-width:0}
+.main.has-aside{grid-template-columns:minmax(0,1fr) var(--aside)}
+.view{padding:var(--sp-5) var(--sp-6) var(--sp-7);min-width:0}
+.view-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-4);margin-bottom:var(--sp-4)}
+.view-title{font-size:20px;font-weight:600;letter-spacing:.01em;margin:0}
+.view-sub{color:var(--ink-2);margin:2px 0 0;font-size:13px}
+.view-tools{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap}
+
+/* ---------- 通用控件 ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:var(--r-md);
+  border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+  transition:background .12s,border-color .12s,transform .06s;
+}
+.btn:hover{background:var(--surface-2);border-color:#b9beb4}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn-primary:hover{background:#2b302d;border-color:#2b302d}
+.btn-ghost{border-color:transparent;color:var(--ink-2)}
+.btn-ghost:hover{background:var(--surface-2);color:var(--ink)}
+.btn-danger{color:var(--accent-ink);border-color:#e6c9c0}
+.btn-danger:hover{background:var(--accent-soft)}
+.btn-sm{min-height:28px;padding:0 9px;font-size:12.5px}
+.icon-btn{width:32px;height:32px;border-radius:var(--r-md);display:grid;place-items:center;color:var(--ink-2)}
+.icon-btn:hover{background:var(--surface-2);color:var(--ink)}
+
+.input,.select,textarea.input{
+  width:100%;min-height:34px;padding:6px 10px;background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:var(--r-md);
+}
+.input:focus,.select:focus,textarea.input:focus{border-color:var(--ink-3)}
+.input::placeholder{color:var(--ink-3)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12px;color:var(--ink-2)}
+.hint{font-size:12px;color:var(--ink-3)}
+.err{font-size:12px;color:var(--accent-ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-4)}
+.card-title{font-size:13px;font-weight:600;margin:0 0 var(--sp-3);color:var(--ink)}
+.sec-title{font-size:12.5px;color:var(--ink-2);margin:var(--sp-5) 0 var(--sp-2);display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;font-weight:600}
+.sec-title .count{color:var(--ink-3);font-weight:400}
+.divider{height:1px;background:var(--line);margin:var(--sp-4) 0}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:1px 7px;border-radius:20px;
+  background:var(--paper);color:var(--ink-2);border:1px solid var(--line);
+}
+.chip-ddl{background:var(--accent-soft);color:var(--accent-ink);border-color:#f0d3c9}
+.chip-ok{background:var(--ok-soft);color:var(--ok);border-color:#cfe2d7}
+.chip-warn{background:var(--warn-soft);color:var(--warn);border-color:#ecdcb8}
+
+/* ---------- 任务行 ---------- */
+.task-list{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;background:var(--surface)}
+.task-row{
+  display:grid;grid-template-columns:24px minmax(0,1fr) auto auto auto;gap:var(--sp-3);
+  align-items:center;padding:10px var(--sp-4);border-bottom:1px solid var(--line);
+  transition:background .12s;
+}
+.task-row:last-child{border-bottom:0}
+.task-row:hover{background:var(--surface-2)}
+.task-row.done .task-name{color:var(--ink-3);text-decoration:line-through}
+.task-check{
+  width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line-strong);background:var(--surface);
+  display:grid;place-items:center;color:transparent;transition:all .12s;
+}
+.task-check:hover{border-color:var(--ok)}
+.task-check[aria-checked="true"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.task-name{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-meta{display:flex;gap:var(--sp-2);align-items:center;color:var(--ink-3);font-size:12px;white-space:nowrap}
+.task-course{font-size:12px;color:var(--ink-2);max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-actions{display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.task-row:hover .task-actions,.task-row:focus-within .task-actions{opacity:1}
+@media (hover:none){.task-actions{opacity:1}}
+.task-edit{color:var(--ink-2);font-size:12.5px;padding:4px 6px;border-radius:var(--r-sm)}
+.task-edit:hover{background:var(--paper)}
+
+/* ---------- 空 / 载入 / 错误 三态 ---------- */
+.state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-3);
+  padding:var(--sp-7) var(--sp-4);text-align:center;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-lg)}
+.state svg{color:var(--ink-3)}
+.state-title{font-size:14px;font-weight:600;margin:0}
+.state-text{color:var(--ink-2);margin:0;max-width:32em;font-size:13px}
+.skeleton{background:linear-gradient(90deg,#eef0ec 25%,#f6f7f4 37%,#eef0ec 63%);background-size:400% 100%;
+  animation:sk 1.2s ease-in-out infinite;border-radius:var(--r-sm);height:14px}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.sk-row{display:grid;grid-template-columns:24px 1fr 80px;gap:var(--sp-3);align-items:center;padding:12px var(--sp-4);border-bottom:1px solid var(--line)}
+.sk-row:last-child{border-bottom:0}
+
+/* ---------- 今日页 ---------- */
+.today-grid{display:grid;grid-template-columns:minmax(0,1fr) 268px;gap:var(--sp-5);align-items:start}
+.today-lead{font-size:15px;color:var(--ink);margin:0 0 var(--sp-4)}
+.today-lead b{font-weight:600}
+.stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4)}
+.stat.is-alert{border-color:#f0d3c9;background:var(--accent-soft)}
+.stat.is-alert .stat-v{color:var(--accent-ink)}
+.stat-k{font-size:12px;color:var(--ink-2)}
+.stat-v{font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.2;margin-top:2px}
+.stat-v small{font-size:12px;font-weight:400;color:var(--ink-3);margin-left:4px}
+
+/* AI 建议卡 */
+.suggest{border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:var(--r-md);
+  background:var(--surface);padding:var(--sp-3) var(--sp-4);margin-bottom:var(--sp-3)}
+.suggest-text{margin:0;font-size:13.5px}
+.suggest-why{margin:var(--sp-2) 0 0;font-size:12px;color:var(--ink-2)}
+.suggest-why summary{cursor:pointer;color:var(--ink-2);list-style:none}
+.suggest-why summary::-webkit-details-marker{display:none}
+.suggest-why summary::before{content:"▸ 为什么";border-bottom:1px dashed var(--line-strong);margin-right:4px}
+.suggest-why[open] summary::before{content:"▾ 依据"}
+.suggest-body{margin:6px 0 0;padding-left:0;list-style:none;color:var(--ink-2);font-size:12px}
+.suggest-body li{display:flex;gap:6px;padding:1px 0}
+.suggest-body li::before{content:"·";color:var(--ink-3)}
+.suggest-acts{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
+
+/* 右侧栏 */
+.aside{position:sticky;top:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-4)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--sp-2)}
+.panel-title{font-size:12.5px;color:var(--ink-2);margin:0}
+.ddl-item{display:flex;gap:var(--sp-2);align-items:baseline;padding:7px 0;border-bottom:1px dashed var(--line)}
+.ddl-item:last-child{border-bottom:0}
+.ddl-name{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ddl-when{font-size:12px;color:var(--ink-2);white-space:nowrap}
+.ddl-when.tight{color:var(--accent-ink);font-weight:600}
+
+/* ---------- 专注 ---------- */
+.focus-wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:var(--sp-5);align-items:start}
+.timer-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);
+  padding:var(--sp-6) var(--sp-5);display:flex;flex-direction:column;align-items:center;gap:var(--sp-4)}
+.timer-dial{position:relative;width:220px;height:220px}
+.timer-dial svg{transform:rotate(-90deg)}
+.timer-time{position:absolute;inset:0;display:grid;place-items:center;font-size:40px;font-weight:600;
+  letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.timer-state{font-size:12.5px;color:var(--ink-2)}
+.timer-acts{display:flex;gap:var(--sp-2)}
+.timer-bind{font-size:12.5px;color:var(--ink-2)}
+.log-list{list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--ink-2)}
+.log-list li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.log-list li:last-child{border-bottom:0}
+
+/* ---------- 助手 ---------- */
+.chat{display:flex;flex-direction:column;height:calc(100vh - 210px);min-height:420px;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.chat-log{flex:1;overflow-y:auto;padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.msg{max-width:36em;display:flex;flex-direction:column;gap:6px}
+.msg-user{align-self:flex-end;align-items:flex-end}
+.msg-body{font-size:13.5px;line-height:1.7;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:var(--r-lg);padding:var(--sp-3) var(--sp-4);white-space:pre-wrap}
+.msg-user .msg-body{background:var(--ink);color:#fff;border-color:var(--ink)}
+.msg-note{font-size:11.5px;color:var(--ink-3)}
+.msg-source{font-size:11.5px;color:var(--ink-2);border-top:1px dashed var(--line);margin-top:var(--sp-2);padding-top:6px}
+.msg-card{border:1px solid var(--line);border-radius:var(--r-md);padding:var(--sp-3);background:var(--surface)}
+.msg-card .t{font-size:12px;color:var(--ink-2);margin:0 0 var(--sp-2)}
+.msg-acts{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:var(--sp-2)}
+.composer{border-top:1px solid var(--line);padding:var(--sp-3) var(--sp-4);display:flex;gap:var(--sp-2);align-items:flex-end}
+.composer .input{min-height:38px;resize:none}
+.chat-hints{display:flex;gap:6px;flex-wrap:wrap;padding:0 var(--sp-4) var(--sp-3)}
+.hint-chip{font-size:12px;border:1px solid var(--line-strong);border-radius:20px;padding:3px 10px;color:var(--ink-2);background:var(--surface)}
+.hint-chip:hover{background:var(--paper);color:var(--ink)}
+
+/* ---------- 笔记 ---------- */
+.notes-wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.note-list{display:flex;flex-direction:column;gap:2px}
+.note-item{text-align:left;padding:var(--sp-3);border-radius:var(--r-md);border:1px solid transparent;display:flex;flex-direction:column;gap:2px}
+.note-item:hover{background:var(--surface)}
+.note-item[aria-current="true"]{background:var(--surface);border-color:var(--line)}
+.note-item .t{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-item .p{font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-editor{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--sp-5);min-height:420px;display:flex;flex-direction:column;gap:var(--sp-3)}
+.note-title{font-size:18px;font-weight:600;border:0;outline:0;width:100%;background:transparent}
+.note-body{flex:1;min-height:260px;border:0;outline:0;resize:vertical;background:transparent;line-height:1.8;font-size:14px}
+.note-foot{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);border-top:1px solid var(--line);padding-top:var(--sp-3);font-size:12px;color:var(--ink-3)}
+mark{background:#fdf0b8;color:inherit;padding:0 1px}
+
+/* ---------- 表格（成绩 / GPA） ---------- */
+.table{width:100%;border-collapse:collapse;background:var(--surface);font-size:13px}
+.table th{text-align:left;font-weight:600;font-size:12px;color:var(--ink-2);padding:9px var(--sp-3);border-bottom:1px solid var(--line-strong)}
+.table td{padding:9px var(--sp-3);border-bottom:1px solid var(--line)}
+.table tr:last-child td{border-bottom:0}
+.table .num{text-align:right;font-variant-numeric:tabular-nums}
+.table input.input{min-height:30px;padding:3px 8px;font-size:13px}
+
+/* ---------- 打卡 ---------- */
+.streak{display:flex;gap:6px;flex-wrap:wrap;margin-top:var(--sp-2)}
+.day{width:34px;height:34px;border-radius:var(--r-md);border:1px solid var(--line);display:grid;place-items:center;
+  font-size:11px;color:var(--ink-3);background:var(--surface)}
+.day.on{background:var(--ok);border-color:var(--ok);color:#fff}
+
+/* ---------- 同步冲突 ---------- */
+.sync-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--sp-3);align-items:start}
+.device{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:var(--sp-3)}
+.device-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-2)}
+.device-name{font-size:12.5px;font-weight:600}
+.device-tag{font-size:11px;color:var(--ink-3)}
+.device-task{font-size:13px;padding:var(--sp-2);border-radius:var(--r-md);background:var(--surface-2);border:1px solid var(--line)}
+.conflict{border:1px solid #e6c9c0;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:var(--r-lg);padding:var(--sp-4)}
+.conflict h4{margin:0 0 var(--sp-2);font-size:13px}
+.conflict-opt{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3)}
+.opt{display:flex;gap:var(--sp-3);align-items:flex-start;padding:var(--sp-2) var(--sp-3);border:1px solid #e6c9c0;
+  border-radius:var(--r-md);background:var(--surface);text-align:left;min-height:44px}
+.opt:hover{border-color:var(--accent)}
+.opt .k{font-size:12px;color:var(--ink-3);min-width:3em}
+.opt .v{font-size:13px;flex:1}
+.log-tbl{font-size:12.5px;color:var(--ink-2);width:100%;border-collapse:collapse}
+.log-tbl td{padding:6px 8px;border-bottom:1px dashed var(--line);vertical-align:top}
+
+/* ---------- 弹层 ---------- */
+.dialog{position:fixed;inset:0;display:grid;place-items:center;padding:var(--sp-4);z-index:60;background:rgba(25,28,26,.32)}
+.dialog-card{width:min(520px,100%);background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow-2);
+  padding:var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.dialog-title{font-size:16px;font-weight:600;margin:0}
+.dialog-acts{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+
+/* ---------- toast ---------- */
+.toasts{position:fixed;bottom:var(--sp-5);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:var(--sp-2);z-index:80}
+.toast{display:flex;align-items:center;gap:var(--sp-3);background:var(--ink);color:#fff;border-radius:var(--r-md);
+  padding:10px var(--sp-3) 10px var(--sp-4);box-shadow:var(--shadow-2);font-size:13px;min-width:280px}
+.toast button{color:#fff;text-decoration:underline;font-size:13px;padding:2px 4px}
+.toast .close{text-decoration:none;opacity:.6;margin-left:auto}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1180px){
+  .main.has-aside{grid-template-columns:minmax(0,1fr)}
+  .aside{display:none}
+  .today-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:900px){
+  .app{grid-template-columns:64px minmax(0,1fr)}
+  .rail{padding:var(--sp-3) 6px;align-items:center}
+  .brand-text,.nav-label,.nav-item span:not(.nav-ico),.rail-foot{display:none}
+  .nav-item{justify-content:center;padding:9px 0;min-height:44px}
+  .btn,.input,.select{min-height:44px}
+  .btn-sm{min-height:36px}
+  .icon-btn{width:44px;height:44px}
+  .view{padding:var(--sp-4) var(--sp-4) var(--sp-6)}
+  .focus-wrap,.notes-wrap,.sync-grid{grid-template-columns:minmax(0,1fr)}
+  .stat-strip{grid-template-columns:1fr 1fr}
+  .task-row{grid-template-columns:24px minmax(0,1fr) auto;row-gap:4px}
+  .task-course,.task-meta{grid-column:2}
+  .task-actions{opacity:1;grid-column:3;grid-row:1}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">习</div>
+      <div class="brand-text">
+        <div class="brand-name">学习工作台</div>
+        <div class="brand-sub">任务、专注、笔记</div>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="主导航">
+      <div class="nav-label">每天用</div>
+      <button class="nav-item" data-go="today" aria-current="page">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="3.5" width="11" height="10" rx="2"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>
+        <span>今日</span><span class="nav-count" id="navCountToday">0</span>
+      </button>
+      <button class="nav-item" data-go="tasks">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 4.5l1.5 1.5L7 3.5M3 9.5l1.5 1.5L7 8.5M9 4.5h4M9 9.5h4"/></svg>
+        <span>任务</span>
+      </button>
+      <button class="nav-item" data-go="focus">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2 1.2"/></svg>
+        <span>专注</span>
+      </button>
+      <button class="nav-item" data-go="assistant">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 4.5h10v7H8l-3 2.5v-2.5H3z"/></svg>
+        <span>助手</span>
+      </button>
+      <button class="nav-item" data-go="notes">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2.5h6.5L13 5v8.5H4z"/><path d="M6 6.5h4M6 9h4"/></svg>
+        <span>笔记</span>
+      </button>
+
+      <div class="nav-label">偶尔用</div>
+      <button class="nav-item" data-go="gpa">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 12.5V8M6.5 12.5V4.5M10.5 12.5V6.5M14 12.5h-12"/></svg>
+        <span>成绩</span>
+      </button>
+      <button class="nav-item" data-go="checkin">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2.5l1.7 3.5 3.8.5-2.8 2.6.7 3.7L8 11.1 4.6 12.8l.7-3.7L2.5 6.5l3.8-.5z"/></svg>
+        <span>打卡</span>
+      </button>
+      <button class="nav-item" data-go="sync">
+        <svg class="nav-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 7a5 5 0 018.3-3.6M13 9a5 5 0 01-8.3 3.6"/><path d="M11.3 1.8v2.4H8.9M4.7 14.2v-2.4h2.4"/></svg>
+        <span>同步</span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      课程作业演示版<br>
+      数据存在本机浏览器
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+
+    <!-- ========== 今日 ========== -->
+    <section class="view" id="view-today" aria-labelledby="tToday">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tToday">今日</h1>
+          <p class="view-sub" id="todayDate"></p>
+        </div>
+        <div class="view-tools">
+          <button class="btn" id="btnGoFocus">开始专注</button>
+          <button class="btn btn-primary" id="btnQuickAdd">加任务</button>
+        </div>
+      </div>
+      <div class="today-grid">
+        <div>
+            <p class="today-lead" id="todayLead"></p>
+            <div class="stat-strip" id="todayStats"></div>
+
+            <h2 class="sec-title"><span style="flex:none">AI 建议</span><span class="count" id="suggestCount"></span></h2>
+            <div id="suggestList"></div>
+
+            <h2 class="sec-title">最近要交的<span class="count" id="todayDueCount"></span></h2>
+            <div id="todayDueList"></div>
+          </div>
+
+          <div class="aside" aria-label="今日概览">
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">最近的截止</h3></div>
+              <div id="ddlPanel"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">专注</h3>
+                <button class="btn btn-ghost btn-sm" data-go="focus">去专注</button>
+              </div>
+              <div id="focusPanel"></div>
+            </div>
+            <div class="panel">
+              <div class="panel-head"><h3 class="panel-title">这周</h3></div>
+              <div id="weekPanel"></div>
+            </div>
+          </div>
+        </div>
+    </section>
+
+    <!-- ========== 任务 ========== -->
+    <section class="view hidden" id="view-tasks" aria-labelledby="tTasks">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tTasks">任务</h1>
+          <p class="view-sub">按截止时间排。输入时可以直接写「周四 交 电路实验报告」，我会拆出日期。</p>
+        </div>
+        <div class="view-tools">
+          <select class="select" id="taskFilter" style="width:auto" aria-label="筛选">
+            <option value="open">未完成</option>
+            <option value="today">今天</option>
+            <option value="week">七天内</option>
+            <option value="overdue">已逾期</option>
+            <option value="done">已完成</option>
+            <option value="all">全部</option>
+          </select>
+          <select class="select" id="taskSort" style="width:auto" aria-label="排序">
+            <option value="due">按截止</option>
+            <option value="importance">按重要度</option>
+            <option value="course">按课程</option>
+          </select>
+        </div>
+      </div>
+
+      <form id="quickForm" style="display:flex;gap:8px;margin-bottom:16px">
+        <input class="input" id="quickInput" placeholder="加一条任务，例如：周五 高数 习题3.2 2小时" aria-label="新任务">
+        <button class="btn btn-primary" type="submit" style="flex:none">添加</button>
+      </form>
+      <p class="hint" id="quickHint" style="margin:-8px 0 16px"></p>
+
+      <div id="taskListRegion"></div>
+    </section>
+
+    <!-- ========== 专注 ========== -->
+    <section class="view hidden" id="view-focus" aria-labelledby="tFocus">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tFocus">专注</h1>
+          <p class="view-sub">一次只做一件事。计时结束会自动记一条专注记录，可以撤销。</p>
+        </div>
+      </div>
+      <div class="focus-wrap">
+        <div class="timer-card">
+          <div class="timer-dial">
+            <svg width="220" height="220" viewBox="0 0 220 220" aria-hidden="true">
+              <circle cx="110" cy="110" r="98" fill="none" stroke="#eceee9" stroke-width="10"/>
+              <circle id="dialArc" cx="110" cy="110" r="98" fill="none" stroke="var(--accent)" stroke-width="8"
+                      stroke-linecap="round" stroke-dasharray="615.75" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-time" id="timerText">25:00</div>
+          </div>
+          <div class="timer-state" id="timerState">待开始 · 25 分钟一段</div>
+          <div class="timer-acts">
+            <button class="btn btn-primary" id="btnTimerStart">开始</button>
+            <button class="btn" id="btnTimerReset">重置</button>
+          </div>
+          <div class="timer-bind">
+            绑定任务：<select class="select" id="timerTask" style="width:auto;display:inline-block;min-height:30px;padding:2px 8px"></select>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <label for="focusLen" class="hint">一段长度</label>
+            <select class="select" id="focusLen" style="width:auto;min-height:30px;padding:2px 8px">
+              <option value="15">15 分钟</option>
+              <option value="25" selected>25 分钟</option>
+              <option value="40">40 分钟</option>
+              <option value="50">50 分钟</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel" style="margin-bottom:16px">
+            <div class="panel-head"><h3 class="panel-title">今天的记录</h3><span class="hint" id="focusTotal"></span></div>
+            <ul class="log-list" id="focusLog"></ul>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h3 class="panel-title">分心时怎么办</h3></div>
+            <p class="hint" style="margin:0">计时中想起来的杂事，写到下面的框里，等这一段结束再处理。写下来本身就能让人放下。</p>
+            <textarea class="input" id="parking" rows="3" placeholder="想到的事先放这儿" style="margin-top:8px"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 助手 ========== -->
+    <section class="view hidden" id="view-assistant" aria-labelledby="tAssistant">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tAssistant">助手</h1>
+          <p class="view-sub">它只看你本机这份数据，不联网。回答会标出用了哪几条记录。</p>
+        </div>
+      </div>
+      <div class="chat">
+        <div class="chat-log" id="chatLog" aria-live="polite"></div>
+        <div class="chat-hints" id="chatHints"></div>
+        <form class="composer" id="chatForm">
+          <textarea class="input" id="chatInput" rows="1" placeholder="问点具体的，例如：今天先做哪个 / 我这周专注了多久 / 帮我把电路实验报告拆成几步"></textarea>
+          <button class="btn btn-primary" type="submit" style="flex:none">发送</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========== 笔记 ========== -->
+    <section class="view hidden" id="view-notes" aria-labelledby="tNotes">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tNotes">笔记</h1>
+          <p class="view-sub" id="notesSub">记下来的东西可以挂到任务上，下次做那件事时能翻到。</p>
+        </div>
+        <div class="view-tools">
+          <input class="input" id="noteSearch" placeholder="搜标题和正文" style="width:180px" aria-label="搜索笔记">
+          <button class="btn btn-primary" id="btnNewNote">新笔记</button>
+        </div>
+      </div>
+      <div class="notes-wrap">
+        <div>
+          <div class="note-list" id="noteList"></div>
+        </div>
+        <div class="note-editor" id="noteEditor">
+          <input class="note-title" id="noteTitle" placeholder="标题" aria-label="笔记标题">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <input class="input" id="noteTags" placeholder="标签，用逗号分开" style="width:220px" aria-label="标签">
+            <button class="btn btn-sm" id="btnNoteLink">关联任务</button>
+          </div>
+          <textarea class="note-body" id="noteBody" placeholder="正文"></textarea>
+          <div class="note-foot">
+            <span id="noteMeta"></span>
+            <span style="display:flex;gap:8px">
+              <button class="btn btn-sm" id="btnNoteSave">保存</button>
+              <button class="btn btn-sm btn-danger" id="btnNoteDelete">删除</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 成绩 ========== -->
+    <section class="view hidden" id="view-gpa" aria-labelledby="tGpa">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tGpa">成绩</h1>
+          <p class="view-sub">填课程、学分和成绩，加权绩点自动算。这门课的需求排在后面，所以先做到能用。</p>
+        </div>
+        <div class="view-tools">
+          <button class="btn" id="btnAddCourse">加一门课</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:start" class="gpa-grid">
+        <div id="courseRegion"></div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="panel-title">加权绩点</h3></div>
+          <div class="stat-v" id="gpaValue">—</div>
+          <p class="hint" style="margin:6px 0 0" id="gpaNote"></p>
+          <div class="divider"></div>
+          <p class="hint" style="margin:0">绩点换算按 4.0 制：90 分以上 4.0，85 以上 3.7，82 以上 3.3，78 以上 3.0，75 以上 2.7，72 以上 2.3，68 以上 2.0，64 以上 1.5，60 以上 1.0，60 以下 0。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 打卡 ========== -->
+    <section class="view hidden" id="view-checkin" aria-labelledby="tCheckin">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tCheckin">打卡</h1>
+          <p class="view-sub">只记在这台设备上，没有排行榜，也没有别人的进度。调研里这项属于无差异需求，所以只做到够用。</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start">
+        <div class="card">
+          <div class="panel-head"><h3 class="card-title" style="margin:0">最近两周</h3><span class="hint" id="checkinStreak"></span></div>
+          <div class="streak" id="checkinGrid"></div>
+          <div class="divider"></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="input" id="checkinNote" placeholder="今天做了什么，一句话" style="flex:1" aria-label="今日打卡备注">
+            <button class="btn btn-primary" id="btnCheckinToday">今天打卡</button>
+          </div>
+          <p class="hint" id="checkinMsg" style="margin:8px 0 0"></p>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3 class="panel-title">打卡记录</h3></div>
+          <ul class="log-list" id="checkinLog"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 同步 ========== -->
+    <section class="view hidden" id="view-sync" aria-labelledby="tSync">
+      <div class="view-head">
+        <div>
+          <h1 class="view-title" id="tSync">多端同步</h1>
+          <p class="view-sub">多端同步在调研里是必备型需求，满意度却最低。这一页只做「同一件事在两个设备上都改了」的情形，给你看清冲突并自己选。</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <p class="hint" style="margin:0 0 12px">下面两个卡片代表两部设备各自的本地记录。改其中任何一部，再点「同步」，就会撞出冲突。真实产品里这一步由服务器比对时间戳，这里用本机两块存储模拟。</p>
+        <div class="sync-grid">
+          <div class="device" id="devA">
+            <div class="device-head"><span class="device-name">手机</span><span class="device-tag" id="devATime"></span></div>
+            <div class="device-task" id="devATask"></div>
+            <div style="display:flex;gap:6px;margin-top:8px">
+              <button class="btn btn-sm" data-edit="A">改标题</button>
+              <button class="btn btn-sm" data-edit="A" data-done="1">标完成</button>
+            </div>
+          </div>
+          <div class="device" id="devB">
+            <div class="device-head"><span class="device-name">电脑</span><span class="device-tag" id="devBTime"></span></div>
+            <div class="device-task" id="devBTask"></div>
+            <div style="display:flex;gap:6px;margin-top:8px">
+              <button class="btn btn-sm" data-edit="B">改标题</button>
+              <button class="btn btn-sm" data-edit="B" data-done="1">标完成</button>
+            </div>
+          </div>
+          <div>
+            <button class="btn btn-primary" id="btnSyncNow" style="width:100%">同步</button>
+            <p class="hint" style="margin:8px 0 0">两边不一样时，会停下来让你选，不替你决定。</p>
+            <div class="divider"></div>
+            <div class="panel-head"><h3 class="panel-title">同步记录</h3></div>
+            <table class="log-tbl" id="syncLog"></table>
+          </div>
+        </div>
+      </div>
+
+      <div id="conflictRegion"></div>
+
+      <div class="panel" style="margin-top:var(--sp-4)">
+        <div class="panel-head">
+          <h3 class="panel-title">演示状态</h3>
+          <button class="btn btn-sm" id="btnResetData">恢复示例数据</button>
+        </div>
+        <p class="hint">试完想给别人看干净的初始状态时点这里。它会清掉本机这份数据（包括你改过的任务、专注记录、笔记与打卡），
+          重新写回一份示例数据，不改动任何别的东西。</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="dialogRoot"></div>
+
+<script>
+/* ==========================================================
+   学习工作台 · 前端逻辑
+   数据全部存在 localStorage，不联网。助手是本地规则，不调用大模型。
+   ========================================================== */
+const STORE_KEY = 'workbench.v1';
+const DAY = 86400000;
+const WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+
+/* ---------- 小工具 ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const startOfDay = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x.getTime(); };
+const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayDiff = (ts) => Math.round((startOfDay(ts) - startOfDay()) / DAY);
+const pad = n => String(n).padStart(2, '0');
+
+function fmtDay(ts) {
+  if (!ts) return '无截止';
+  const d = new Date(ts), diff = dayDiff(ts);
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (diff === 0) return '今天 ' + hm;
+  if (diff === 1) return '明天 ' + hm;
+  if (diff === 2) return '后天 ' + hm;
+  if (diff === -1) return '昨天 ' + hm;
+  if (diff < -1) return `逾期 ${-diff} 天`;
+  if (diff < 7) return `周${WEEK[d.getDay()]} ` + hm;
+  return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
+const isOverdue = (t) => !t.done && t.due && t.due < Date.now();
+const isTodayDue = (t) => !t.done && t.due && dayDiff(t.due) === 0 && t.due >= Date.now();
+const isTight = (t) => !t.done && t.due && (t.due - Date.now()) < 36 * 3600e3;
+
+/* ---------- 状态 ---------- */
+let S = null;
+let UI = { view: 'today', noteId: null, filter: 'open', sort: 'due', chatBusy: false };
+
+function seed() {
+  const now = Date.now();
+  const at = (dayOffset, hour = 23, minute = 59) => {
+    const d = new Date(startOfDay() + dayOffset * DAY);
+    d.setHours(hour, minute, 0, 0);
+    return d.getTime();
+  };
+  return {
+    version: 1,
+    tasks: [
+      { id: uid(), name: '电路实验报告（含仿真截图）', course: '电路分析', due: at(0, 20, 0), importance: 3, minutes: 120, done: false, created: now },
+      { id: uid(), name: '高数习题 5.2 第 7-12 题', course: '高等数学', due: at(1, 22, 0), importance: 2, minutes: 60, done: false, created: now },
+      { id: uid(), name: '数据结构：红黑树插入代码跑通', course: '数据结构', due: at(2, 23, 0), importance: 3, minutes: 90, done: false, created: now },
+      { id: uid(), name: '大物实验预习（示波器）', course: '大学物理', due: at(3, 8, 0), importance: 2, minutes: 40, done: false, created: now },
+      { id: uid(), name: '英语六级听力精听 1 篇', course: '大学英语', due: at(-1, 22, 0), importance: 1, minutes: 30, done: false, created: now },
+      { id: uid(), name: '整理操作系统第 3 章笔记', course: '操作系统', due: at(5, 22, 0), importance: 2, minutes: 50, done: false, created: now },
+      { id: uid(), name: '交思政课小组作业', course: '思政', due: at(0, 22, 0), importance: 3, minutes: 30, done: true, created: now }
+    ],
+    focuses: [
+      { id: uid(), taskId: null, label: '高数习题 5.2', minutes: 25, at: Math.min(startOfDay() + 9.5 * 3600e3, now - 180e3) },
+      { id: uid(), taskId: null, label: '数据结构：红黑树', minutes: 25, at: Math.min(startOfDay() + 14 * 3600e3, now - 120e3) },
+      { id: uid(), taskId: null, label: '自由专注', minutes: 40, at: Math.min(startOfDay() + 19 * 3600e3, now - 60e3) }
+    ],
+    notes: [
+      { id: uid(), title: '示波器实验要看的三个量', body: '峰峰值、周期、相位差。\n老师强调：先调触发再读数，不然波形一直在跑。\n\n下次做实验前先复习这一页。', tags: ['大物', '实验'], taskId: null, updated: now },
+      { id: uid(), title: '红黑树五种情况的记法', body: '插入后从新节点往上修，分五种情况：\n1. 叔叔是红的 → 变色上移\n2. 叔叔是黑的，三点成直线 → 单旋转\n3. 叔叔是黑的，三点成折线 → 双旋转\n\n画三张图就记住了。', tags: ['数据结构'], taskId: null, updated: now - 2 * 3600e3 }
+    ],
+    courses: [
+      { id: uid(), name: '高等数学', credit: 6, score: 88 },
+      { id: uid(), name: '电路分析', credit: 4, score: 82 },
+      { id: uid(), name: '数据结构', credit: 4, score: 91 },
+      { id: uid(), name: '大学物理', credit: 4, score: 76 },
+      { id: uid(), name: '大学英语', credit: 3, score: 85 }
+    ],
+    checkins: [{ date: ymd(new Date(startOfDay() - 2 * DAY)), note: '高数两节' }],
+    chat: [],
+    sync: {
+      a: { title: '电路实验报告（含仿真截图）', done: false, stamp: now - 3600e3 },
+      b: { title: '电路实验报告', done: false, stamp: now - 7200e3 },
+      log: []
+    },
+    settings: { guideSeen: false }
+  };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.tasks)) return null;
+    return data;
+  } catch (e) { return null; }
+}
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+    return true;
+  } catch (e) {
+    toast('没能保存到本机存储，可能是浏览器隐私模式或空间满了', null, 'error');
+    return false;
+  }
+}
+
+/* ---------- toast + 撤销 ---------- */
+function toast(text, undo, kind) {
+  const box = $('#toasts');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span>${esc(text)}</span>` +
+    (undo ? '<button type="button" data-undo>撤销</button>' : '') +
+    '<button type="button" class="close" aria-label="关闭">✕</button>';
+  box.appendChild(el);
+  while (box.children.length > 2) box.firstElementChild.remove();
+  // 同时出现两个“撤销”容易点错对象：只让最新一条保留撤销按钮
+  Array.from(box.children).forEach(c => {
+    if (c === el) return;
+    const b = c.querySelector('[data-undo]');
+    if (b) b.remove();
+  });
+  const kill = () => el.remove();
+  el.querySelector('.close').onclick = kill;
+  if (undo) el.querySelector('[data-undo]').onclick = () => { undo(); kill(); };
+  setTimeout(kill, 6000);
+}
+
+/* ---------- 对话框 ---------- */
+function dialog({ title, body, confirm = '确定', cancel = '取消', danger = false, collect }) {
+  return new Promise(resolve => {
+    const root = $('#dialogRoot');
+    const wrap = document.createElement('div');
+    wrap.className = 'dialog';
+    wrap.innerHTML = `<div class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+      <h3 class="dialog-title" id="dlgT">${esc(title)}</h3>
+      <div>${body}</div>
+      <div class="dialog-acts">
+        <button class="btn" data-no>${esc(cancel)}</button>
+        <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-yes>${esc(confirm)}</button>
+      </div></div>`;
+    root.appendChild(wrap);
+    const prev = document.activeElement;
+    const first = wrap.querySelector('input,select,textarea');
+    (first || wrap.querySelector('[data-yes]')).focus();
+    const close = (v) => { wrap.remove(); if (prev && prev.focus) prev.focus(); resolve(v); };
+    wrap.querySelector('[data-no]').onclick = () => close(false);
+    wrap.querySelector('[data-yes]').onclick = () => {
+      let val = true;
+      if (collect) {
+        try { val = collect(wrap); } catch (e) { val = true; }
+      }
+      close(val);
+    };
+    wrap.addEventListener('keydown', e => {
+      if (e.key === 'Escape') close(false);
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); wrap.querySelector('[data-yes]').click(); }
+    });
+  });
+}
+
+/* ---------- 视图切换 ---------- */
+const VIEW_BUILDERS = {};
+function go(view) {
+  if (!VIEW_BUILDERS[view]) view = 'today';
+  UI.view = view;
+  $$('.view').forEach(v => v.classList.add('hidden'));
+  const node = $('#view-' + view);
+  node.classList.remove('hidden');
+  $$('.nav-item').forEach(b => {
+    if (b.dataset.go === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  renderAll();
+  if (history.replaceState) history.replaceState(null, '', '#' + view);
+  window.scrollTo({ top: 0 });
+}
+
+function renderAll() {
+  renderToday();
+  renderTasks();
+  renderFocus();
+  renderNotes();
+  renderGpa();
+  renderCheckin();
+  renderSync();
+  renderChat();
+  $('#navCountToday').textContent = S.tasks.filter(t => isTodayDue(t) || isOverdue(t)).length;
+}
+
+/* ==========================================================
+   今日
+   ========================================================== */
+function renderToday() {
+  const d = new Date();
+  $('#todayDate').textContent = `${d.getMonth() + 1}月${d.getDate()}日 周${WEEK[d.getDay()]}　${greeting()}`;
+
+  const open = S.tasks.filter(t => !t.done);
+  const dueToday = open.filter(isTodayDue);
+  const overdue = open.filter(isOverdue);
+  const tight = open.filter(isTight);
+
+  $('#todayLead').innerHTML = leadText(open, dueToday, overdue);
+
+  const focusToday = S.focuses.filter(f => dayDiff(f.at) === 0);
+  const focusMin = focusToday.reduce((a, b) => a + b.minutes, 0);
+  const doneToday = S.tasks.filter(t => t.done && t.due && dayDiff(t.due) === 0).length;
+  $('#todayStats').innerHTML = `
+    <div class="stat${overdue.length ? ' is-alert' : ''}"><div class="stat-k">已逾期</div><div class="stat-v">${overdue.length}<small>条</small></div></div>
+    <div class="stat"><div class="stat-k">今天还到期</div><div class="stat-v">${dueToday.length}<small>条</small></div></div>
+    <div class="stat"><div class="stat-k">专注</div><div class="stat-v">${focusMin}<small>分钟</small></div></div>
+    <div class="stat"><div class="stat-k">今天完成</div><div class="stat-v">${doneToday}<small>条</small></div></div>`;
+
+  // AI 建议
+  const items = S.tasks.filter(t => !t.done);
+  const rank = rankTasks(items);
+  const top = rank.slice(0, 2);
+  const skipped = rank.slice(2, 4);
+  const suggests = [];
+
+  if (overdue.length) {
+    suggests.push({
+      text: `有 ${overdue.length} 条已经过期：${overdue.slice(0, 2).map(t => '「' + t.name + '」').join('、')}。先把它们改期或删掉，列表才可信。`,
+      why: ['逾期任务会一直压在今天列表顶部', '改期后它会重新参与排序', '删除不会真的消失，可在撤销条里找回'],
+      acts: [{ label: '看看逾期', act: 'filterOverdue' }]
+    });
+  }
+  if (top.length) {
+    const t = top[0];
+    suggests.push({
+      text: `先做「${t.name}」，预计 ${t.minutes} 分钟。${reasonShort(t)}`,
+      why: whyList(t),
+      acts: [
+        { label: '开始专注', act: 'focusThis', id: t.id },
+        { label: '改期', act: 'reschedule', id: t.id }
+      ]
+    });
+  }
+  if (!S.focuses.some(f => dayDiff(f.at) === 0) && items.length) {
+    suggests.push({
+      text: '今天还没有专注记录。可以先挑一条 25 分钟能推进一步的，不用等整块时间。',
+      why: ['未完成里最短的一条是 ' + Math.min(...items.map(t => t.minutes)) + ' 分钟', '计时结束会自动记一条记录'],
+      acts: [{ label: '去专注', act: 'goFocus' }]
+    });
+  }
+  if (!suggests.length) {
+    $('#suggestList').innerHTML = emptyState('暂时没有建议', '任务都清空了，或者你还没加任务。加一条之后这里会出现排序依据。', '加任务', 'quickAdd');
+    $('#suggestCount').textContent = '';
+  } else {
+    $('#suggestCount').textContent = `按截止时间、重要度、预计耗时排的，共 ${suggests.length} 条`;
+    $('#suggestList').innerHTML = suggests.map((s, i) => `
+      <div class="suggest">
+        <p class="suggest-text">${esc(s.text)}</p>
+        <details class="suggest-why"><summary></summary>
+          <ul class="suggest-body">${s.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+        </details>
+        <div class="suggest-acts">${s.acts.map(a => `<button class="btn btn-sm" data-sug="${i}" data-act="${a.act}" data-id="${a.id || ''}">${esc(a.label)}</button>`).join('')}</div>
+      </div>`).join('');
+    $('#suggestList').dataset.pool = JSON.stringify(suggests.map(s => s.acts));
+  }
+
+  // 今天到期
+  const list = dueToday.concat(overdue).sort((a, b) => a.due - b.due);
+  $('#todayDueCount').textContent = list.length ? `${list.length} 条` : '';
+  $('#todayDueList').innerHTML = list.length ? taskListHTML(list, 'today') : emptyState('今天没有到期任务', '最近的一条在' + nextDueText(), '看看全部任务', 'goTasks');
+
+  // 右侧
+  const ddl = S.tasks.filter(t => !t.done && t.due).sort((a, b) => a.due - b.due).slice(0, 4);
+  $('#ddlPanel').innerHTML = ddl.length ? ddl.map(t => `
+    <div class="ddl-item"><span class="ddl-name" title="${esc(t.name)}">${esc(t.name)}</span>
+    <span class="ddl-when ${isTight(t) ? 'tight' : ''}">${esc(fmtDay(t.due))}</span></div>`).join('')
+    : '<p class="hint" style="margin:0">没有待办</p>';
+
+  const f = S.focuses.filter(x => dayDiff(x.at) === 0);
+  const val = f.reduce((a, b) => a + b.minutes, 0);
+  $('#focusPanel').innerHTML = `
+    <div class="stat-v" style="font-size:22px">${val}<small>分钟</small></div>
+    <p class="hint" style="margin:4px 0 0">${f.length ? f.length + ' 段，最长 ' + Math.max(...f.map(x => x.minutes)) + ' 分钟' : '还没开始'}</p>`;
+
+  const week = S.focuses.filter(x => dayDiff(x.at) > -7 && dayDiff(x.at) <= 0);
+  const weekMin = week.reduce((a, b) => a + b.minutes, 0);
+  $('#weekPanel').innerHTML = `
+    <div class="stat-v" style="font-size:22px">${weekMin}<small>分钟</small></div>
+    <p class="hint" style="margin:4px 0 0">近 7 天 ${week.length} 段，日均 ${Math.round(weekMin / 7)} 分钟</p>`;
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 5) return '这个点还没睡';
+  if (h < 9) return '早';
+  if (h < 12) return '上午好';
+  if (h < 14) return '中午好';
+  if (h < 18) return '下午好';
+  if (h < 22) return '晚上好';
+  return '夜深了';
+}
+
+function leadText(open, dueToday, overdue) {
+  const parts = [];
+  if (overdue.length) parts.push(`<b>${overdue.length} 条逾期</b>`);
+  if (dueToday.length) parts.push(`今天到期 <b>${dueToday.length} 条</b>`);
+  if (!parts.length) {
+    const next = open.filter(t => t.due).sort((a, b) => a.due - b.due)[0];
+    return next ? `今天没有硬截止。最近一条是「${esc(next.name)}」，${esc(fmtDay(next.due))}。` : '列表是空的。加一条任务，这一栏就会开始算。';
+  }
+  const minutes = open.filter(t => isTodayDue(t) || isOverdue(t)).reduce((a, b) => a + b.minutes, 0);
+  parts.push(`预计要 ${minutes} 分钟`);
+  return parts.join('，') + '。';
+}
+
+function nextDueText() {
+  const next = S.tasks.filter(t => !t.done && t.due).sort((a, b) => a.due - b.due)[0];
+  return next ? fmtDay(next.due) + '，' + next.course : '后面还没有排';
+}
+
+function reasonShort(t) {
+  const parts = [];
+  if (t.due && t.due < Date.now()) parts.push('它已经过期');
+  else if (t.due) {
+    const dd = dayDiff(t.due);
+    parts.push(dd === 0 ? '今天到期' : dd === 1 ? '明天到期' : `${dd} 天后到期`);
+  } else parts.push('没有截止日期');
+  parts.push(`重要度 ${'★'.repeat(t.importance)}`);
+  parts.push(`预计 ${t.minutes} 分钟`);
+  return parts.join('，');
+}
+function whyList(t) {
+  const out = [];
+  out.push(t.due ? `截止：${fmtDay(t.due)}（${dayDiff(t.due) === 0 ? '就在今天' : dayDiff(t.due) + ' 天后'}）` : '没有截止日期');
+  out.push(`重要度：${'★'.repeat(t.importance)}`);
+  out.push(`预计耗时：${t.minutes} 分钟`);
+  const later = S.tasks.filter(x => !x.done && x.id !== t.id && x.due && x.due < (t.due || Infinity)).length;
+  out.push(later ? `比它更早到期的还有 ${later} 条，所以没有排第一` : '没有比它更早到期的任务');
+  return out;
+}
+
+function rankTasks(list) {
+  const now = Date.now();
+  return list.slice().sort((a, b) => score(b) - score(a));
+  function score(t) {
+    let s = 0;
+    if (t.due) {
+      const days = (t.due - now) / DAY;
+      if (days < 0) s += 100 + Math.min(-days, 30);
+      else s += 60 / (1 + days);
+    } else s += 6;
+    s += t.importance * 8;
+    s += Math.min(t.minutes, 180) / 30;
+    return s;
+  }
+}
+
+/* 从一句话里认出指的是哪条任务：取与任务名最长的公共片段 */
+const lcsLen = (a, b) => {
+  if (!a || !b) return 0;
+  const A = a.slice(0, 60), B = b.slice(0, 60);
+  let prev = new Array(B.length + 1).fill(0), best = 0;
+  for (let i = 1; i <= A.length; i++) {
+    const cur = new Array(B.length + 1).fill(0);
+    for (let j = 1; j <= B.length; j++) {
+      if (A[i - 1] === B[j - 1]) {
+        cur[j] = prev[j - 1] + 1;
+        if (cur[j] > best) best = cur[j];
+      }
+    }
+    prev = cur;
+  }
+  return best;
+};
+function cleanQuery(s) {
+  return String(s)
+    .replace(/为什么|为啥|没推荐|没有推荐|推荐|帮我|把|拆成|拆|几步|步骤|怎么开始|先做|先干|这条|那个|一下/g, '')
+    .replace(/[\s·。，,？?！!：:；;、的了吗呢啊]/g, '');
+}
+function bestMatch(list, q) {
+  let best = null, bestLen = 0;
+  for (const t of list) {
+    const l = lcsLen(cleanQuery(t.name), q);
+    if (l > bestLen) { bestLen = l; best = t; }
+  }
+  return bestLen >= 2 ? best : null;
+}
+function matchTask(query) {
+  const q = cleanQuery(query);
+  const open = S.tasks.filter(t => !t.done);
+  const hit = bestMatch(open, q);
+  if (hit) return hit;
+  return open.find(t => COURSE_HINTS.some(h => q.includes(h) && (t.course.includes(h) || t.name.includes(h)))) || null;
+}
+function matchDoneTask(query) {
+  return bestMatch(S.tasks.filter(t => t.done), cleanQuery(query));
+}
+
+/* ==========================================================
+   任务
+   ========================================================== */
+function taskRowHTML(t) {
+  const meta = t.due ? `<span class="chip ${isOverdue(t) ? 'chip-ddl' : isTight(t) ? 'chip-warn' : ''}">${esc(fmtDay(t.due))}</span>` : '';
+  return `<div class="task-row ${t.done ? 'done' : ''}" data-task="${t.id}">
+    <button class="task-check" role="checkbox" aria-checked="${t.done}" aria-label="完成 ${esc(t.name)}" data-check="${t.id}">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6.2l2.6 2.6L10 3.4"/></svg>
+    </button>
+    <span class="task-name" title="${esc(t.name)}">${esc(t.name)}</span>
+    <span class="task-course">${esc(t.course || '未分类')}</span>
+    <span class="task-meta">${meta}<span>${'★'.repeat(t.importance)}</span><span>${t.minutes}′</span></span>
+    <span class="task-actions">
+      <button class="task-edit" data-edit="${t.id}">改</button>
+      <button class="task-edit" data-del="${t.id}">删</button>
+    </span>
+  </div>`;
+}
+function taskListHTML(list, where) {
+  return `<div class="task-list">${list.map(taskRowHTML).join('')}</div>`;
+}
+function emptyState(title, text, ctaLabel, ctaAct, withArt = true) {
+  const art = withArt ? `<svg width="88" height="64" viewBox="0 0 88 64" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+    <rect x="14" y="12" width="44" height="38" rx="3"/><path d="M14 22h44M22 30h20M22 37h14"/>
+    <circle cx="66" cy="44" r="9" stroke-dasharray="2 3"/><path d="M62 44l3 3 5-6"/></svg>` : '';
+  return `<div class="state">${art}
+    <p class="state-title">${esc(title)}</p>
+    <p class="state-text">${esc(text)}${text.endsWith('。') ? '' : '。'}</p>
+    ${ctaLabel ? `<button class="btn btn-primary" data-cta="${ctaAct}">${esc(ctaLabel)}</button>` : ''}
+  </div>`;
+}
+
+function renderTasks() {
+  const region = $('#taskListRegion');
+  if (!region) return;
+  const f = UI.filter, sortKey = UI.sort;
+  let list = S.tasks.slice();
+  if (f === 'open') list = list.filter(t => !t.done);
+  if (f === 'today') list = list.filter(t => isTodayDue(t) || isOverdue(t));
+  if (f === 'week') list = list.filter(t => !t.done && t.due && dayDiff(t.due) >= 0 && dayDiff(t.due) <= 7);
+  if (f === 'overdue') list = list.filter(isOverdue);
+  if (f === 'done') list = list.filter(t => t.done);
+
+  if (sortKey === 'due') list.sort((a, b) => (a.due || Infinity) - (b.due || Infinity));
+  if (sortKey === 'importance') list.sort((a, b) => b.importance - a.importance || (a.due || Infinity) - (b.due || Infinity));
+  if (sortKey === 'course') list.sort((a, b) => String(a.course).localeCompare(String(b.course), 'zh'));
+
+  $('#taskFilter').value = f;
+  $('#taskSort').value = sortKey;
+
+  if (!list.length) {
+    const text = f === 'done' ? '还没有完成的任务' : f === 'overdue' ? '没有逾期，列表是可信的' : '这个条件下没有任务';
+    region.innerHTML = emptyState(text, f === 'done' ? '完成一条之后这里会留下记录' : '换个筛选条件，或者加一条', '加任务', 'quickAdd');
+    return;
+  }
+  const groups = {};
+  list.forEach(t => {
+    let key = '以后';
+    if (t.done) key = '已完成';
+    else if (isOverdue(t)) key = '已逾期';
+    else if (isTodayDue(t)) key = '今天';
+    else if (t.due && dayDiff(t.due) <= 7) key = '七天内';
+    (groups[key] = groups[key] || []).push(t);
+  });
+  const order = ['已逾期', '今天', '七天内', '以后', '已完成'];
+  region.innerHTML = order.filter(k => groups[k]).map(k =>
+    `<h2 class="sec-title">${k} <span class="count">${groups[k].length} 条 · 共 ${groups[k].reduce((a, b) => a + b.minutes, 0)} 分钟</span></h2>` +
+    taskListHTML(groups[k])
+  ).join('');
+}
+
+/* 输入解析：日期、时长、重要度、课程 */
+const COURSE_HINTS = ['高等数学', '高数', '电路分析', '电路', '数据结构', '大学物理', '大物', '大学英语', '英语', '操作系统', '计算机网络', '计网', '思政', '马原', '概率论', '线性代数', '线代', '信号与系统', '模电', '数电'];
+function parseQuick(text) {
+  let s = ' ' + text.trim() + ' ';
+  const out = { name: '', course: '未分类', due: null, minutes: 45, importance: 2, matched: [] };
+
+  const dm = s.match(/(今天|明天|后天|大后天)\s*(\d{1,2}[:：]\d{2})?/);
+  if (dm) {
+    const offset = { '今天': 0, '明天': 1, '后天': 2, '大后天': 3 }[dm[1]];
+    out.due = makeDue(offset, dm[2]);
+    out.matched.push('日期：' + dm[1]);
+    s = s.replace(dm[0], ' ');
+  }
+  if (!out.due) {
+    const wm = s.match(/(下)?周([一二三四五六日天])\s*(\d{1,2}[:：]\d{2})?/);
+    if (wm) {
+      const target = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 0, '天': 0 }[wm[2]];
+      const base = new Date(startOfDay());
+      let diff = (target - base.getDay() + 7) % 7;
+      if (wm[1]) diff = diff === 0 ? 7 : diff + 7;
+      if (diff === 0 && !wm[3]) diff = 7;
+      out.due = makeDue(diff, wm[3]);
+      out.matched.push('日期：' + (wm[1] || '') + '周' + wm[2]);
+      s = s.replace(wm[0], ' ');
+    }
+  }
+  if (!out.due) {
+    const mm = s.match(/(\d{1,2})月(\d{1,2})日?\s*(\d{1,2}[:：]\d{2})?/);
+    if (mm) {
+      const d = new Date();
+      d.setMonth(Number(mm[1]) - 1, Number(mm[2]));
+      if (mm[3]) { const [h, m] = mm[3].split(/[:：]/); d.setHours(+h, +m, 0, 0); }
+      else d.setHours(23, 59, 0, 0);
+      out.due = d.getTime();
+      out.matched.push('日期：' + mm[1] + '月' + mm[2] + '日');
+      s = s.replace(mm[0], ' ');
+    }
+  }
+  const dur = s.match(/(\d+(?:\.\d+)?)\s*(小时|钟头|h|H|分钟|分|min)/);
+  if (dur) {
+    const v = parseFloat(dur[1]);
+    out.minutes = /小时|钟头|h|H/.test(dur[2]) ? Math.round(v * 60) : Math.round(v);
+    out.matched.push('预计：' + out.minutes + ' 分钟');
+    s = s.replace(dur[0], ' ');
+  }
+  if (/不急|随便|有空|不重要/.test(s)) { out.importance = 1; out.matched.push('重要度：低'); s = s.replace(/不急|随便|有空|不重要/g, ' '); }
+  else if (/重要|要紧|急/.test(s)) { out.importance = 3; out.matched.push('重要度：高'); s = s.replace(/重要|要紧|很急|急/g, ' '); }
+
+  for (const h of COURSE_HINTS) {
+    if (s.includes(h)) {
+      out.course = h;
+      out.matched.push('课程：' + h);
+      break;
+    }
+  }
+  out.name = s
+    .replace(/预计|大约|大概|左右|需要|要花|花上|提交|截止/g, ' ')
+    .replace(/^[\s，,、]+|[\s，,、]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return out;
+}
+function makeDue(dayOffset, hm) {
+  const d = new Date(startOfDay() + dayOffset * DAY);
+  if (hm) { const [h, m] = hm.split(/[:：]/); d.setHours(+h, +m, 0, 0); }
+  else d.setHours(23, 59, 0, 0);
+  return d.getTime();
+}
+
+function addTask(partial) {
+  const t = Object.assign({ id: uid(), name: '', course: '未分类', due: null, importance: 2, minutes: 45, done: false, created: Date.now() }, partial);
+  S.tasks.unshift(t); save(); renderAll();
+  return t;
+}
+function toggleTask(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const before = t.done;
+  t.done = !t.done;
+  save(); renderAll();
+  toast(t.done ? '已完成：' + t.name : '恢复为未完成', () => { t.done = before; save(); renderAll(); });
+}
+async function editTask(id) {
+  const t = S.tasks.find(x => x.id === id); if (!t) return;
+  const v = await dialog({
+    title: '改任务',
+    body: `<div style="display:flex;flex-direction:column;gap:12px">
+      <div class="field"><label for="eName">任务</label><input class="input" id="eName" value="${esc(t.name)}"></div>
+      <div style="display:flex;gap:12px">
+        <div class="field" style="flex:1"><label for="eCourse">课程</label><input class="input" id="eCourse" value="${esc(t.course)}"></div>
+        <div class="field" style="width:120px"><label for="eMin">预计分钟</label><input class="input" id="eMin" type="number" min="5" step="5" value="${t.minutes}"></div>
+      </div>
+      <div style="display:flex;gap:12px">
+        <div class="field" style="flex:1"><label for="eDue">截止（可留空）</label><input class="input" id="eDue" type="datetime-local" value="${toLocalInput(t.due)}"></div>
+        <div class="field" style="width:120px"><label for="eImp">重要度</label><select class="select" id="eImp">
+          <option value="1"${t.importance === 1 ? ' selected' : ''}>低</option>
+          <option value="2"${t.importance === 2 ? ' selected' : ''}>中</option>
+          <option value="3"${t.importance === 3 ? ' selected' : ''}>高</option>
+        </select></div>
+      </div></div>`,
+    confirm: '保存',
+    collect: w => ({
+      name: w.querySelector('#eName').value.trim(),
+      course: w.querySelector('#eCourse').value.trim(),
+      minutes: Number(w.querySelector('#eMin').value),
+      due: w.querySelector('#eDue').value,
+      importance: Number(w.querySelector('#eImp').value)
+    })
+  });
+  if (!v) return;
+  const before = JSON.stringify(t);
+  t.name = v.name || t.name;
+  t.course = v.course || '未分类';
+  t.minutes = Math.max(5, v.minutes || 45);
+  t.due = v.due ? new Date(v.due).getTime() : null;
+  t.importance = v.importance || 2;
+  save(); renderAll();
+  toast('已保存', () => { Object.assign(t, JSON.parse(before)); save(); renderAll(); });
+}
+async function delTask(id) {
+  const i = S.tasks.findIndex(x => x.id === id); if (i < 0) return;
+  const [t] = S.tasks.splice(i, 1); save(); renderAll();
+  toast('已删除：' + t.name, () => { S.tasks.splice(i, 0, t); save(); renderAll(); });
+}
+function toLocalInput(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/* ==========================================================
+   专注
+   ========================================================== */
+const timer = { running: false, total: 25 * 60, left: 25 * 60, iv: null, taskId: '' };
+const RING = 2 * Math.PI * 98;
+
+function renderFocus() {
+  if (!$('#timerTask')) return;
+  const opts = S.tasks.filter(t => !t.done).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $('#timerTask').innerHTML = `<option value="">不绑定</option>` + opts;
+  $('#timerTask').value = timer.taskId || '';
+  updateTimerUI();
+
+  const today = S.focuses.filter(f => dayDiff(f.at) === 0 && f.minutes > 0);
+  const total = today.reduce((a, b) => a + b.minutes, 0);
+  $('#focusTotal').textContent = total ? total + ' 分钟' : '';
+  $('#focusLog').innerHTML = today.length
+    ? today.map(f => `<li><span>${esc(f.label || '自由专注')}</span><span>${f.minutes} 分钟 · ${new Date(f.at).getHours()}:${pad(new Date(f.at).getMinutes())}</span></li>`).join('')
+    : '<li><span class="hint">还没有记录</span></li>';
+  const park = S.settings.parking || '';
+  if (document.activeElement !== $('#parking')) $('#parking').value = park;
+}
+
+function updateTimerUI() {
+  const m = Math.floor(timer.left / 60), s = timer.left % 60;
+  $('#timerText').textContent = `${pad(m)}:${pad(s)}`;
+  const frac = timer.total ? timer.left / timer.total : 0;
+  $('#dialArc').setAttribute('stroke-dashoffset', String(RING * (1 - frac)));
+  $('#timerText').style.color = timer.left <= 60 && timer.running ? 'var(--accent)' : 'var(--ink)';
+  $('#timerState').textContent = timer.running
+    ? `进行中 · 还剩 ${Math.ceil(timer.left / 60)} 分钟`
+    : (timer.left === timer.total ? `待开始 · ${Math.round(timer.total / 60)} 分钟一段` : `已暂停 · 还剩 ${Math.ceil(timer.left / 60)} 分钟`);
+  $('#btnTimerStart').textContent = timer.running ? '暂停' : (timer.left === timer.total ? '开始' : '继续');
+}
+
+function timerStart() {
+  if (timer.running) {
+    clearInterval(timer.iv); timer.running = false; updateTimerUI(); return;
+  }
+  timer.running = true;
+  $('#parking').disabled = false;
+  timer.iv = setInterval(() => {
+    timer.left -= 1;
+    if (timer.left <= 0) {
+      clearInterval(timer.iv);
+      timer.running = false;
+      finishSegment();
+      return;
+    }
+    updateTimerUI();
+  }, 1000);
+  updateTimerUI();
+}
+
+function finishSegment() {
+  const mins = Math.round(timer.total / 60);
+  const task = S.tasks.find(t => t.id === timer.taskId);
+  const rec = { id: uid(), taskId: timer.taskId || null, label: task ? task.name : '自由专注', minutes: mins, at: Date.now() };
+  S.focuses.push(rec); save(); renderAll();
+  timer.left = timer.total;
+  updateTimerUI();
+  toast(`记下 ${mins} 分钟专注`, () => {
+    const i = S.focuses.findIndex(x => x.id === rec.id);
+    if (i >= 0) { S.focuses.splice(i, 1); save(); renderAll(); }
+  });
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.value = 660; g.gain.value = 0.05;
+    o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 260);
+  } catch (e) { /* 静音环境忽略 */ }
+}
+
+function timerReset() {
+  const started = timer.left < timer.total;
+  const used = Math.round((timer.total - timer.left) / 60);
+  clearInterval(timer.iv);
+  timer.running = false;
+  timer.total = Number($('#focusLen').value) * 60;
+  timer.left = timer.total;
+  updateTimerUI();
+  if (started) toast(used > 0 ? `已重置，这段 ${used} 分钟不计入` : '已重置，这一段不计入');
+}
+
+/* ==========================================================
+   助手（本地规则）
+   ========================================================== */
+function pushMsg(m) { S.chat.push(m); if (S.chat.length > 60) S.chat = S.chat.slice(-60); save(); renderChat(); }
+
+function renderChat() {
+  const log = $('#chatLog');
+  if (!log) return;
+  if (!S.chat.length) {
+    log.innerHTML = `<div class="msg"><div class="msg-body" style="background:transparent;border:0;padding:0;max-width:34em">
+      我可以看这份本机数据回答三类问题：今天先做哪个、这周的专注情况、把一条任务拆成几步。
+      依赖你的历史记录做判断的能力有限，说不准的时候我会直接说。问法见下面的按钮。</div></div>`;
+  } else {
+    log.innerHTML = S.chat.map((m, i) => {
+      if (m.role === 'user') return `<div class="msg msg-user"><div class="msg-body">${esc(m.text)}</div></div>`;
+      return `<div class="msg">
+        <div class="msg-body">${esc(m.text)}</div>
+        ${m.why && m.why.length ? `<details class="suggest-why"><summary></summary><ul class="suggest-body">${m.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
+        ${m.source ? `<div class="msg-source">${esc(m.source)}</div>` : ''}
+        ${m.actions && m.actions.length ? `<div class="msg-acts">${m.actions.map((a, k) => `<button class="btn btn-sm" data-chatact="${k}" data-msg="${i}">${esc(a.label)}</button>`).join('')}</div>` : ''}
+        <div class="msg-note">本机规则计算，没有联网，也没有调用大模型</div>
+      </div>`;
+    }).join('');
+  }
+  log.scrollTop = log.scrollHeight;
+
+  const hints = ['今天先做哪个？', '我这周专注了多久？', '帮我把电路实验报告拆成几步', '为什么没推荐英语听力？'];
+  $('#chatHints').innerHTML = hints.map(h => `<button class="hint-chip" type="button" data-hint="${esc(h)}">${esc(h)}</button>`).join('');
+}
+
+function answer(text) {
+  const q = text.trim();
+  if (!q) return null;
+
+  if (/^(帮助|能做什么|怎么用|你好|hi|hello)/i.test(q)) {
+    return {
+      text: '我能做三件事：\n1. 按截止时间、重要度、预计耗时排一下先做哪个；\n2. 统计专注时长；\n3. 把你给的一条任务拆成几步，你确认后我再写进任务列表。\n\n聊天记录不会上传。我读不到你的课件内容，也没法查资料。',
+      source: '数据来源：本机任务 ' + S.tasks.filter(t => !t.done).length + ' 条、专注记录 ' + S.focuses.length + ' 条'
+    };
+  }
+
+  if (/(为什么|为啥).*(没|不).*(推荐|排|先)/.test(q)) {
+    const t = matchTask(q);
+    if (!t) {
+      const done = matchDoneTask(q);
+      if (done) {
+        return {
+          text: `「${done.name}」已经标成完成了，所以排序里没有它。\n要是它其实还没做完，在任务列表里勾回来就行。`,
+          source: '查了 ' + S.tasks.filter(x => !x.done).length + ' 条未完成、' + S.tasks.filter(x => x.done).length + ' 条已完成'
+        };
+      }
+      return {
+        text: '你说的那条我认不出来。把任务名里的几个字带上再问一次，比如「为什么没推荐电路实验报告」。',
+        source: '查了 ' + S.tasks.filter(x => !x.done).length + ' 条未完成任务'
+      };
+    }
+    const rank = rankTasks(S.tasks.filter(x => !x.done));
+    const pos = rank.findIndex(x => x.id === t.id) + 1;
+    const ahead = rank.slice(0, Math.max(0, pos - 1));
+    const head = pos === 1
+      ? '它就是第一条，已经在最前面。'
+      : `前面 ${ahead.length} 条是：${ahead.slice(0, 3).map(x => `「${x.name}」${x.due ? fmtDay(x.due) : '没截止'}`).join('、')}${ahead.length > 3 ? ' 等' : ''}。`;
+    const tail = pos === 1 ? '' : '\n要是你今天非做它不可，可以在任务列表里给它加一颗星，排序会往前挪。';
+    return {
+      text: `「${t.name}」现在排第 ${pos}。${head}\n它自己的情况：${reasonShort(t)}。${tail}`,
+      why: whyList(t),
+      source: `排序依据：截止时间、重要度 ${'★'.repeat(t.importance)}、预计 ${t.minutes} 分钟；共 ${rank.length} 条未完成`
+    };
+  }
+
+  if (/(专注|番茄|学了多久|时长|统计)/.test(q) && !/拆/.test(q)) {
+    const today = S.focuses.filter(f => dayDiff(f.at) === 0);
+    const week = S.focuses.filter(f => dayDiff(f.at) > -7 && dayDiff(f.at) <= 0);
+    const sum = arr => arr.reduce((a, b) => a + b.minutes, 0);
+    return {
+      text: `今天 ${sum(today)} 分钟（${today.length} 段），近 7 天 ${sum(week)} 分钟（${week.length} 段），日均 ${Math.round(sum(week) / 7)} 分钟。\n${sum(week) === 0 ? '这周还没有记录，从 25 分钟一段开始比较容易坚持。' : '最长的一段是 ' + Math.max(...week.map(x => x.minutes)) + ' 分钟。'}`,
+      why: ['只统计已经结束并落库的段', '正在计时的这一段不算进去'],
+      source: '数据来源：本机专注记录 ' + S.focuses.length + ' 条'
+    };
+  }
+
+  if (/(拆|分解|分几步|步骤|怎么开始)/.test(q)) {
+    const t = pickTaskForBreakdown(q);
+    if (!t) {
+      return {
+        text: '要拆哪一条？把任务名说全一点，比如「帮我把电路实验报告拆成几步」。',
+        source: '当前可拆的未完成任务：' + S.tasks.filter(x => !x.done).slice(0, 3).map(x => '「' + x.name + '」').join('、')
+      };
+    }
+    const steps = breakdown(t);
+    return {
+      text: `把「${t.name}」拆成三步，每步控制在一次坐下能做完的量：\n1. ${steps[0]}\n2. ${steps[1]}\n3. ${steps[2]}\n\n要写进任务列表吗？写进去之后可以在撤销条里退回。`,
+      why: ['按「先找资料 → 再动手 → 最后收尾」的顺序拆', '总时长按你填的 ' + t.minutes + ' 分钟摊开', '只拆这一条，不动其他任务'],
+      source: '依据：任务「' + t.name + '」预计 ' + t.minutes + ' 分钟，截止 ' + (t.due ? fmtDay(t.due) : '未填'),
+      actions: [
+        { label: '写进任务列表', act: 'addSteps', id: t.id },
+        { label: '只要标题，我自己改', act: 'showSteps', id: t.id },
+        { label: '先不用', act: 'dismiss' }
+      ]
+    };
+  }
+
+  if (/(先做|先干|今天.*(做什么|做哪|安排)|推荐|排个|优先级|顺序)/.test(q)) {
+    const open = S.tasks.filter(t => !t.done);
+    if (!open.length) {
+      return { text: '未完成任务是空的。加一条之后我再排。', source: '任务列表为 0 条' };
+    }
+    const rank = rankTasks(open);
+    const top = rank.slice(0, 3);
+    const lines = top.map((t, i) => `${i + 1}. ${t.name}（${t.course}，${t.due ? fmtDay(t.due) : '无截止'}，${t.minutes} 分钟）`).join('\n');
+    const rest = rank.slice(3);
+    return {
+      text: `建议顺序：\n${lines}\n${rest.length ? `\n另外 ${rest.length} 条可以往后放，最不急的是「${rest[rest.length - 1].name}」。` : ''}\n\n要我直接给第一条开个 25 分钟的计时吗？`,
+      why: ['逾期和当天到期的排最前', '再按重要度加权', '同档里耗时短的优先，容易启动'],
+      source: `排序用了 ${open.length} 条未完成任务；最紧的一条距今 ${open.filter(t => t.due).length ? Math.round((Math.min(...open.filter(t => t.due).map(t => t.due)) - Date.now()) / 3600e3) + ' 小时' : '没有截止'}`,
+      actions: [{ label: '给第一条开计时', act: 'focusFirst', id: top[0].id }]
+    };
+  }
+
+  if (/(笔记|资料)/.test(q)) {
+    const n = S.notes;
+    return {
+      text: `现在有 ${n.length} 条笔记。${n.length ? '最近改的是「' + n[0].title + '」。' : '还没有笔记。'}\n笔记只能按标题和正文搜索，我读不出内容里的意思。`,
+      source: '数据来源：本机笔记 ' + n.length + ' 条'
+    };
+  }
+
+  return {
+    text: '这句我没接住。我能处理的问法是：先做哪个、这周专注多久、把某条任务拆成几步、为什么没推荐某条。\n换个说法再问一次，或者点下面的按钮。',
+    source: '没有匹配到规则；没有联网检索'
+  };
+}
+
+function pickTaskForBreakdown(q) {
+  return matchTask(q);
+}
+
+function breakdown(t) {
+  const n = t.name;
+  if (/报告|论文|实验/.test(n)) return ['翻出实验要求和上次的报告模板，列出必须有的小节', '把数据和仿真截图填进去，缺的地方标出来', '通读一遍，改格式，导出交掉'];
+  if (/题|习题|作业/.test(n)) return ['先看例题，把要用的公式抄在一张纸上', '做前半部分，卡住的题标记', '回头解决标记的题，对答案'];
+  if (/笔记|整理|复习/.test(n)) return ['翻课本和课件，列出这一章的 5 个关键词', '按关键词补细节，画出关系图', '合上讲义自己复述一遍，缺的补上'];
+  if (/代码|实现|跑通|编程/.test(n)) return ['写最小可运行版本，先让它跑起来', '补边界条件，加两三个测试', '整理注释，提交'];
+  return ['找齐要用的材料，写下一个开头', '做中间最难的那块', '收尾检查，标记完成'];
+}
+
+function ask(text) {
+  pushMsg({ role: 'user', text });
+  const r = answer(text);
+  setTimeout(() => {
+    pushMsg({ role: 'ai', text: r.text, why: r.why || [], source: r.source || '', actions: r.actions || [], ref: r });
+  }, 260);
+}
+
+/* ==========================================================
+   笔记
+   ========================================================== */
+function renderNotes() {
+  const list = $('#noteList');
+  if (!list) return;
+  const q = ($('#noteSearch').value || '').trim().toLowerCase();
+  const items = S.notes.filter(n => !q || n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q));
+  if (!S.notes.length) {
+    list.innerHTML = `<p class="hint" style="padding:8px">还没有笔记。</p>`;
+  } else if (!items.length) {
+    list.innerHTML = `<p class="hint" style="padding:8px">没搜到「${esc(q)}」。换个词试试。</p>`;
+  } else {
+    list.innerHTML = items.map(n => `<button class="note-item" data-note="${n.id}" aria-current="${n.id === UI.noteId}">
+      <span class="t">${esc(n.title || '无标题')}</span>
+      <span class="p">${esc((n.body || '').replace(/\s+/g, ' ').slice(0, 40) || '空')}</span>
+    </button>`).join('');
+  }
+  const cur = S.notes.find(n => n.id === UI.noteId) || S.notes[0];
+  if (cur && cur.id !== UI.noteId) UI.noteId = cur.id;
+  if (!cur) {
+    $('#noteTitle').value = ''; $('#noteBody').value = ''; $('#noteTags').value = '';
+    $('#noteMeta').textContent = '没有选中笔记';
+    $('#btnNoteSave').disabled = true; $('#btnNoteDelete').disabled = true;
+    return;
+  }
+  $('#btnNoteSave').disabled = false; $('#btnNoteDelete').disabled = false;
+  if (document.activeElement !== $('#noteTitle')) $('#noteTitle').value = cur.title;
+  if (document.activeElement !== $('#noteBody')) $('#noteBody').value = cur.body;
+  if (document.activeElement !== $('#noteTags')) $('#noteTags').value = (cur.tags || []).join(', ');
+  const linked = cur.taskId ? S.tasks.find(t => t.id === cur.taskId) : null;
+  $('#noteMeta').textContent = `最后修改 ${new Date(cur.updated).toLocaleString('zh-CN', { hour12: false })}` + (linked ? ` · 关联任务「${linked.name}」` : '');
+  $('#notesSub').textContent = `共 ${S.notes.length} 条。记下来的东西可以挂到任务上，下次做那件事时能翻到。`;
+}
+
+function newNote() {
+  const n = { id: uid(), title: '', body: '', tags: [], taskId: null, updated: Date.now() };
+  S.notes.unshift(n); UI.noteId = n.id; save(); renderNotes();
+  $('#noteTitle').focus();
+}
+function saveNote() {
+  const n = S.notes.find(x => x.id === UI.noteId); if (!n) return;
+  n.title = $('#noteTitle').value.trim() || '无标题';
+  n.body = $('#noteBody').value;
+  n.tags = $('#noteTags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  n.updated = Date.now();
+  save(); renderNotes();
+  toast('笔记已保存');
+}
+async function deleteNote() {
+  const i = S.notes.findIndex(x => x.id === UI.noteId); if (i < 0) return;
+  const ok = await dialog({ title: '删除这条笔记？', body: '<p class="hint" style="margin:0">删掉之后可以在撤销条里找回，撤销条 6 秒后消失。</p>', confirm: '删除', danger: true });
+  if (!ok) return;
+  const [n] = S.notes.splice(i, 1);
+  UI.noteId = S.notes[0] ? S.notes[0].id : null;
+  save(); renderAll();
+  toast('已删除笔记：' + (n.title || '无标题'), () => { S.notes.splice(i, 0, n); UI.noteId = n.id; save(); renderAll(); });
+}
+
+/* ==========================================================
+   成绩
+   ========================================================== */
+const GPA_MAP = [[90, 4.0], [85, 3.7], [82, 3.3], [78, 3.0], [75, 2.7], [72, 2.3], [68, 2.0], [64, 1.5], [60, 1.0], [0, 0]];
+function scoreToGpa(s) {
+  for (const [min, g] of GPA_MAP) if (s >= min) return g;
+  return 0;
+}
+function gpaTotals() {
+  let credits = 0, points = 0;
+  S.courses.forEach(c => {
+    if (c.credit && c.score != null && c.score !== '') {
+      credits += Number(c.credit);
+      points += Number(c.credit) * scoreToGpa(Number(c.score));
+    }
+  });
+  return { credits, gpa: credits ? points / credits : null };
+}
+function paintGpa() {
+  const { credits, gpa } = gpaTotals();
+  const v = $('#gpaValue'), n = $('#gpaNote');
+  if (v) v.textContent = gpa == null ? '—' : gpa.toFixed(2);
+  if (n) n.textContent = credits ? `共 ${credits} 学分，按学分加权` : '填完学分和成绩再算';
+}
+function renderGpa() {
+  const region = $('#courseRegion');
+  if (!region) return;
+  if (!S.courses.length) {
+    region.innerHTML = emptyState('还没填课程', '填了课程和学分，加权绩点会自己算出来', '加一门课', 'addCourse');
+    $('#gpaValue').textContent = '—'; $('#gpaNote').textContent = '';
+    return;
+  }
+  paintGpa();
+
+  region.innerHTML = `<table class="table">
+    <thead><tr><th>课程</th><th class="num" style="width:90px">学分</th><th class="num" style="width:90px">成绩</th><th class="num" style="width:80px">绩点</th><th style="width:60px"></th></tr></thead>
+    <tbody>${S.courses.map(c => `<tr>
+      <td><input class="input" data-c="${c.id}" data-f="name" value="${esc(c.name)}" aria-label="课程名"></td>
+      <td class="num"><input class="input" data-c="${c.id}" data-f="credit" type="number" step="0.5" min="0" value="${c.credit}" aria-label="学分"></td>
+      <td class="num"><input class="input" data-c="${c.id}" data-f="score" type="number" min="0" max="100" value="${c.score == null ? '' : c.score}" aria-label="成绩"></td>
+      <td class="num">${c.score == null || c.score === '' ? '—' : scoreToGpa(Number(c.score)).toFixed(1)}</td>
+      <td><button class="btn btn-sm btn-ghost" data-delcourse="${c.id}">删除</button></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+/* ==========================================================
+   打卡
+   ========================================================== */
+function renderCheckin() {
+  const grid = $('#checkinGrid');
+  if (!grid) return;
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(startOfDay() - i * DAY);
+    const key = ymd(d);
+    const on = S.checkins.some(c => c.date === key);
+    days.push(`<div class="day ${on ? 'on' : ''}" title="${key}">${d.getDate()}</div>`);
+  }
+  grid.innerHTML = days.join('');
+  const streak = calcStreak();
+  $('#checkinStreak').textContent = streak ? `连续 ${streak} 天` : '还没开始';
+  const log = S.checkins.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+  $('#checkinLog').innerHTML = log.length
+    ? log.map(c => `<li><span>${c.date}</span><span>${esc(c.note || '已打卡')}</span></li>`).join('')
+    : '<li><span class="hint">没有记录</span></li>';
+}
+function calcStreak() {
+  let n = 0;
+  for (let i = 0; i < 400; i++) {
+    const key = ymd(new Date(startOfDay() - i * DAY));
+    if (S.checkins.some(c => c.date === key)) n++;
+    else if (i > 0) break;
+    else continue;
+  }
+  return n;
+}
+function checkinToday() {
+  const key = ymd();
+  if (S.checkins.some(c => c.date === key)) {
+    $('#checkinMsg').textContent = '今天已经打过卡了，明天再来。';
+    return;
+  }
+  const rec = { date: key, note: $('#checkinNote').value.trim() };
+  S.checkins.push(rec); save(); $('#checkinNote').value = ''; renderCheckin();
+  $('#checkinMsg').textContent = `记下了：${rec.note || '已打卡'}。连续 ${calcStreak()} 天。`;
+  toast('今天已打卡', () => { S.checkins = S.checkins.filter(c => c !== rec); save(); renderCheckin(); });
+}
+
+/* ==========================================================
+   同步冲突演示
+   ========================================================== */
+function renderSync() {
+  const a = S.sync.a, b = S.sync.b;
+  if (!$('#devATask')) return;
+  $('#devATask').innerHTML = `${esc(a.title)} ${a.done ? '<span class="chip chip-ok">已完成</span>' : '<span class="chip">未完成</span>'}`;
+  $('#devBTask').innerHTML = `${esc(b.title)} ${b.done ? '<span class="chip chip-ok">已完成</span>' : '<span class="chip">未完成</span>'}`;
+  $('#devATime').textContent = '改于 ' + timeAgo(a.stamp);
+  $('#devBTime').textContent = '改于 ' + timeAgo(b.stamp);
+  $('#syncLog').innerHTML = S.sync.log.length
+    ? S.sync.log.slice(0, 6).map(l => `<tr><td>${l.at}</td><td>${esc(l.text)}</td></tr>`).join('')
+    : '<tr><td class="hint">还没有同步过</td></tr>';
+}
+function timeAgo(ts) {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return '刚刚';
+  if (m < 60) return m + ' 分钟前';
+  return Math.round(m / 60) + ' 小时前';
+}
+function syncLog(text) {
+  S.sync.log.unshift({ at: new Date().toLocaleTimeString('zh-CN', { hour12: false }), text });
+  S.sync.log = S.sync.log.slice(0, 20);
+}
+async function editDevice(side) {
+  side = String(side).toLowerCase();
+  const dev = S.sync[side];
+  const v = await dialog({
+    title: side === 'A' ? '在手机上改标题' : '在电脑上改标题',
+    body: `<div class="field"><label for="dvT">任务名</label><input class="input" id="dvT" value="${esc(dev.title)}"></div>
+      <p class="hint" style="margin:10px 0 0">改完不立刻同步，这样才有机会造出两边不一致。</p>`,
+    confirm: '改好了',
+    collect: w => w.querySelector('#dvT').value.trim()
+  });
+  if (!v) return;
+  dev.title = v;
+  dev.stamp = Date.now();
+  save(); renderSync();
+}
+function doSync() {
+  const a = S.sync.a, b = S.sync.b;
+  $('#conflictRegion').innerHTML = '';
+  if (a.title === b.title && a.done === b.done) {
+    syncLog('两边一致，不需要处理');
+    save(); renderSync();
+    toast('同步完成：两边一致');
+    return;
+  }
+  const diff = [];
+  if (a.title !== b.title) diff.push(`标题：手机「${a.title}」/ 电脑「${b.title}」`);
+  if (a.done !== b.done) diff.push(`完成状态：手机「${a.done ? '已完成' : '未完成'}」/ 电脑「${b.done ? '已完成' : '未完成'}」`);
+  syncLog('发现冲突，等待用户选择');
+  save(); renderSync();
+  $('#conflictRegion').innerHTML = `<div class="conflict">
+    <h4>发现冲突，没有自动合并</h4>
+    <p class="hint" style="margin:0">${diff.map(esc).join('<br>')}</p>
+    <div class="conflict-opt">
+      <button class="opt" data-pick="A"><span class="k">选 1</span><span class="v">用手机的版本：${esc(a.title)}，${a.done ? '已完成' : '未完成'}</span></button>
+      <button class="opt" data-pick="B"><span class="k">选 2</span><span class="v">用电脑的版本：${esc(b.title)}，${b.done ? '已完成' : '未完成'}</span></button>
+      <button class="opt" data-pick="M"><span class="k">选 3</span><span class="v">合并：标题取手机版，完成状态取「已完成」的那边</span></button>
+    </div>
+    <p class="hint" style="margin:12px 0 0">真实产品在这里还会给出「先看看差异」和「保留副本」，这里只做最小可用。</p>
+  </div>`;
+}
+function resolveSync(pick) {
+  const a = S.sync.a, b = S.sync.b;
+  if (pick === 'A') { b.title = a.title; b.done = a.done; syncLog('按手机版本合并'); }
+  if (pick === 'B') { a.title = b.title; a.done = b.done; syncLog('按电脑版本合并'); }
+  if (pick === 'M') {
+    const done = a.done || b.done;
+    const title = a.title.length >= b.title.length ? a.title : b.title;
+    a.title = b.title = title; a.done = b.done = done;
+    syncLog('合并：标题取信息更全的一条，完成状态取已完成');
+  }
+  const now = Date.now(); a.stamp = b.stamp = now;
+  save(); $('#conflictRegion').innerHTML = ''; renderSync();
+  toast('已合并，两边现在一致', null);
+  const t = S.tasks.find(x => x.name.includes('电路实验报告'));
+  if (t) { t.name = a.title; t.done = a.done; save(); renderAll(); }
+}
+
+/* ==========================================================
+   事件绑定与启动
+   ========================================================== */
+function wire() {
+  document.body.addEventListener('click', e => {
+    const goBtn = e.target.closest('[data-go]');
+    if (goBtn) { go(goBtn.dataset.go); return; }
+
+    const cta = e.target.closest('[data-cta]');
+    if (cta) {
+      const a = cta.dataset.cta;
+      if (a === 'quickAdd') $('#btnQuickAdd').click();
+      if (a === 'goTasks') go('tasks');
+      if (a === 'addCourse') $('#btnAddCourse').click();
+      return;
+    }
+
+    const nav = e.target.closest('.nav-item');
+    if (nav && nav.dataset.go) { go(nav.dataset.go); return; }
+
+    const chk = e.target.closest('[data-check]');
+    if (chk) { toggleTask(chk.dataset.check); return; }
+
+    const ed = e.target.closest('[data-edit]');
+    if (ed && !ed.dataset.edit.match(/^[AB]$/)) { editTask(ed.dataset.edit); return; }
+    const devEdit = e.target.closest('[data-edit]');
+    if (devEdit && /^[AB]$/.test(devEdit.dataset.edit)) {
+      const key = devEdit.dataset.edit.toLowerCase();
+      if (devEdit.dataset.done) {
+        S.sync[key].done = !S.sync[key].done;
+        S.sync[key].stamp = Date.now();
+        save(); renderSync();
+      } else editDevice(key);
+      return;
+    }
+
+    const del = e.target.closest('[data-del]');
+    if (del) { delTask(del.dataset.del); return; }
+
+    const sug = e.target.closest('[data-sug]');
+    if (sug) {
+      const pool = JSON.parse($('#suggestList').dataset.pool || '[]');
+      const act = pool[Number(sug.dataset.sug)] || [];
+      const hit = act.find(a => a.act === sug.dataset.act);
+      if (hit) runSuggestAct(hit);
+      return;
+    }
+
+    const note = e.target.closest('[data-note]');
+    if (note) { UI.noteId = note.dataset.note; renderNotes(); return; }
+
+    const delCourse = e.target.closest('[data-delcourse]');
+    if (delCourse) {
+      const i = S.courses.findIndex(c => c.id === delCourse.dataset.delcourse);
+      if (i >= 0) { const [c] = S.courses.splice(i, 1); save(); renderGpa(); toast('已删除课程：' + c.name, () => { S.courses.splice(i, 0, c); save(); renderGpa(); }); }
+      return;
+    }
+
+    const pick = e.target.closest('[data-pick]');
+    if (pick) { resolveSync(pick.dataset.pick); return; }
+
+    const hint = e.target.closest('[data-hint]');
+    if (hint) { $('#chatInput').value = hint.dataset.hint; $('#chatForm').requestSubmit(); return; }
+
+    const ca = e.target.closest('[data-chatact]');
+    if (ca) { runChatAction(Number(ca.dataset.msg), Number(ca.dataset.chatact)); return; }
+  });
+
+  $$('.nav-item').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
+
+  $('#btnQuickAdd').onclick = () => { go('tasks'); setTimeout(() => $('#quickInput').focus(), 60); };
+  $('#btnGoFocus').onclick = () => go('focus');
+  $('#btnGoFocus2') && ($('#btnGoFocus2').onclick = () => go('focus'));
+
+  $('#quickForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const raw = $('#quickInput').value.trim();
+    if (!raw) { $('#quickHint').textContent = '先写点什么，比如「周五 高数 习题3.2 2小时」。'; return; }
+    const p = parseQuick(raw);
+    if (!p.name) { $('#quickHint').textContent = '没解析出任务名，换句话试试。'; return; }
+    const t = addTask(p);
+    $('#quickInput').value = '';
+    $('#quickHint').textContent = '已加：「' + t.name + '」' + (p.matched.length ? '（' + p.matched.join('，') + '）' : '，日期和时长没识别到，可以点「改」补上');
+    toast('已添加：' + t.name, () => { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) { S.tasks.splice(i, 1); save(); renderAll(); } });
+  });
+
+  $('#quickInput').addEventListener('input', e => {
+    const v = e.target.value.trim();
+    if (!v) { $('#quickHint').textContent = ''; return; }
+    const p = parseQuick(v);
+    $('#quickHint').textContent = p.matched.length ? '会解析为：' + p.matched.join('，') + (p.name ? '，任务名「' + p.name + '」' : '') : '日期、时长可以写在句子里，我在添加时解析';
+  });
+
+  $('#taskFilter').onchange = e => { UI.filter = e.target.value; renderTasks(); };
+  $('#taskSort').onchange = e => { UI.sort = e.target.value; renderTasks(); };
+
+  $('#btnTimerStart').onclick = timerStart;
+  $('#btnTimerReset').onclick = timerReset;
+  $('#focusLen').onchange = timerReset;
+  $('#timerTask').onchange = e => { timer.taskId = e.target.value; };
+  $('#parking').oninput = e => { S.settings.parking = e.target.value; save(); };
+
+  $('#chatForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = $('#chatInput').value.trim();
+    if (!v) return;
+    $('#chatInput').value = '';
+    ask(v);
+  });
+  $('#chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#chatForm').requestSubmit(); }
+  });
+
+  $('#noteSearch').oninput = renderNotes;
+  $('#btnNewNote').onclick = newNote;
+  $('#btnNoteSave').onclick = saveNote;
+  $('#btnNoteDelete').onclick = deleteNote;
+  $('#btnNoteLink').onclick = async () => {
+    const n = S.notes.find(x => x.id === UI.noteId); if (!n) return;
+    const opts = S.tasks.map(t => `<option value="${t.id}"${n.taskId === t.id ? ' selected' : ''}>${esc(t.name)}</option>`).join('');
+    const v = await dialog({
+      title: '关联到哪条任务',
+      body: `<div class="field"><label for="lkT">任务</label><select class="select" id="lkT"><option value="">不关联</option>${opts}</select></div>`,
+      confirm: '关联',
+      collect: w => w.querySelector('#lkT').value
+    });
+    if (v === false) return;
+    n.taskId = v || null; n.updated = Date.now(); save(); renderNotes();
+    toast(n.taskId ? '已关联' : '已取消关联');
+  };
+  ['noteTitle', 'noteBody', 'noteTags'].forEach(id => {
+    $('#' + id).addEventListener('input', () => {
+      const n = S.notes.find(x => x.id === UI.noteId);
+      if (!n) return;
+      if (id === 'noteTitle') n.title = $('#noteTitle').value;
+      if (id === 'noteBody') n.body = $('#noteBody').value;
+      if (id === 'noteTags') n.tags = $('#noteTags').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+      n.updated = Date.now();
+    });
+  });
+
+  $('#btnAddCourse').onclick = () => {
+    S.courses.push({ id: uid(), name: '新课程', credit: 2, score: null });
+    save(); renderGpa();
+  };
+  document.body.addEventListener('input', e => {
+    const inp = e.target.closest('[data-c]');
+    if (!inp) return;
+    const c = S.courses.find(x => x.id === inp.dataset.c); if (!c) return;
+    const f = inp.dataset.f;
+    c[f] = f === 'name' ? inp.value : (inp.value === '' ? null : Number(inp.value));
+    save();
+    if (f === 'name') return;
+    // 只更新这一行的绩点与右侧汇总，不重绘整表，否则输入框会失焦
+    const cell = inp.closest('tr') && inp.closest('tr').children[3];
+    if (cell) cell.textContent = (c.score == null || c.score === '') ? '—' : scoreToGpa(Number(c.score)).toFixed(1);
+    paintGpa();
+  });
+
+  $('#btnCheckinToday').onclick = checkinToday;
+
+  $('#btnSyncNow').onclick = doSync;
+
+  $('#btnResetData').onclick = () => {
+    dialog({
+      title: '恢复示例数据',
+      body: '<p>这会清掉本机这份演示数据，重新写回一份示例数据。改过的任务、专注记录、笔记与打卡都会没有，不能撤销。</p>',
+      confirm: '确认恢复',
+      danger: true,
+      collect: () => {
+        localStorage.removeItem(STORE_KEY);
+        S = seed();
+        save();
+        renderAll();
+        go('today');
+        toast('已恢复示例数据');
+        return true;
+      }
+    });
+  };
+}
+
+function runSuggestAct(hit) {
+  if (hit.act === 'filterOverdue') { UI.filter = 'overdue'; go('tasks'); }
+  if (hit.act === 'focusThis' || hit.act === 'focusFirst') { timer.taskId = hit.id; go('focus'); renderFocus(); }
+  if (hit.act === 'goFocus') go('focus');
+  if (hit.act === 'reschedule') {
+    const t = S.tasks.find(x => x.id === hit.id);
+    if (t) {
+      const before = t.due;
+      t.due = (t.due || Date.now()) + DAY;
+      save(); renderAll();
+      toast('推迟一天', () => { t.due = before; save(); renderAll(); });
+    }
+  }
+}
+
+function runChatAction(msgIndex, actIndex) {
+  const m = S.chat[msgIndex];
+  if (!m || !m.actions) return;
+  const a = m.actions[actIndex];
+  if (!a) return;
+  const t = S.tasks.find(x => x.id === a.id);
+  if (a.act === 'addSteps' && t) {
+    const steps = breakdown(t);
+    const base = t.due || (startOfDay() + 2 * DAY);
+    const created = steps.map((s, i) => addTask({
+      name: s, course: t.course, due: base - (steps.length - 1 - i) * 3600e3 * 3,
+      importance: t.importance, minutes: Math.max(15, Math.round(t.minutes / steps.length))
+    }));
+    S.chat.push({ role: 'ai', text: `已写入 ${created.length} 条子任务，原任务保留。子任务的截止时间按原截止往前排。`, source: '写入位置：任务列表最前面' });
+    save(); renderAll();
+    toast(`已拆成 ${created.length} 条`, () => {
+      created.forEach(c => { const i = S.tasks.findIndex(x => x.id === c.id); if (i >= 0) S.tasks.splice(i, 1); });
+      save(); renderAll();
+    });
+    return;
+  }
+  if (a.act === 'showSteps' && t) {
+    const steps = breakdown(t);
+    S.chat.push({ role: 'ai', text: '三步标题：\n' + steps.map((s, i) => `${i + 1}. ${s}`).join('\n') + '\n\n复制走就行，我没有改动任务列表。', source: '未写入任何数据' });
+    save(); renderChat();
+    return;
+  }
+  if (a.act === 'dismiss') {
+    S.chat.push({ role: 'ai', text: '好，不写了。需要的时候再说一次。', source: '' });
+    save(); renderChat();
+    return;
+  }
+  if (a.act === 'focusFirst' && t) {
+    timer.taskId = t.id; go('focus'); renderFocus();
+    toast('已绑定「' + t.name + '」，点开始就行');
+  }
+}
+
+function guide() {
+  if (S.settings.guideSeen) return;
+  S.settings.guideSeen = true; save();
+  dialog({
+    title: '这里有什么',
+    body: `<div style="display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.7">
+      <p style="margin:0">左边五个是你天天要用的：今日、任务、专注、助手、笔记。下面三个偶尔用：成绩、打卡、同步。</p>
+      <p style="margin:0">所有数据只存在这台设备的浏览器里，换设备不会自动带过去 —— 这个限制在「同步」页里专门演示了一遍。</p>
+      <p style="margin:0">助手是本地规则，不联网。它给的顺序和理由都能展开看，觉得不对直接改任务。</p>
+    </div>`,
+    confirm: '知道了',
+    cancel: '先看看'
+  });
+}
+
+function boot() {
+  S = load() || seed();
+  save();
+  VIEW_BUILDERS.today = true; VIEW_BUILDERS.tasks = true; VIEW_BUILDERS.focus = true;
+  VIEW_BUILDERS.assistant = true; VIEW_BUILDERS.notes = true; VIEW_BUILDERS.gpa = true;
+  VIEW_BUILDERS.checkin = true; VIEW_BUILDERS.sync = true;
+  wire();
+  renderAll();
+  const hash = (location.hash || '').replace('#', '');
+  go(VIEW_BUILDERS[hash] ? hash : 'today');
+  setTimeout(guide, 400);
+}
+
+document.addEventListener('DOMContentLoaded', boot);
+
+</script>
+</body>
+</html>
